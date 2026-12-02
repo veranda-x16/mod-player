@@ -53,8 +53,8 @@ struct menu7 mgeos = { 16, 16 + IH, 0, 0, VERTICAL | 1, {
     { da_names[2], MENU_ACTION, m_da2 }, { da_names[3], MENU_ACTION, m_da3 },
     { da_names[4], MENU_ACTION, m_da4 }, { da_names[5], MENU_ACTION, m_da5 } } };
 struct menu3 mfile = { 16, 16 + 3 * IH, 0, 0, VERTICAL | 3, {
-    { "Open...", MENU_ACTION, m_open }, { "Play all", MENU_ACTION, m_playall },
-    { "Quit", MENU_ACTION, m_quit } } };
+    { "Open...\tCtrl O", MENU_ACTION, m_open }, { "Play all", MENU_ACTION, m_playall },
+    { "\x1fQuit\tCtrl Q", MENU_ACTION, m_quit } } };
 struct menu6 mplay = { 16, 16 + 6 * IH, 0, 0, VERTICAL | 6, {
     { "Play/Pause", MENU_ACTION, m_play }, { "Stop", MENU_ACTION, m_stop },
     { "Next", MENU_ACTION, m_next }, { "Previous", MENU_ACTION, m_prev },
@@ -645,7 +645,7 @@ static void da(unsigned char i)
     unsigned char r;
     menus_off();
     LOG("ACCESSORY", da_names[i]);
-    vr_cd(VR_APPS);                     /* (with the applications: Veranda V71) */
+    vr_desk();                          /* (APPS/Office: Veranda V491) */
     r = da_run(da_names[i]);
     ChDir((void *)curDirName);
     LOG("ACCESSORY BACK", 0);
@@ -699,9 +699,27 @@ static void m_playall(void)
     }
 }
 
+/* Quit (the menu, Ctrl+Q, the window's close glyph). Every routine of
+   the player's that runs inside an interrupt is unhooked first, with
+   interrupts off (vr_audio_off: intFirstVector cleared, AFLOW masked;
+   vr_set_irq(0): the frame counter), before the module is stopped and
+   its banks freed, the test build's statistics gathered (a call into
+   overlay 4 that moves appBank) and the kernel loads the desktop over
+   this program: nothing of the player's can run between those steps,
+   whatever state the engine is in (a song's end, a pause). Before, both
+   stayed hooked until just before EnterDeskTop. (A hang or a panic box
+   on closing while a module played, reported once on 0.9.0, was not
+   seen again in tools/gate_vmp_close.sh's runs. The run of that gate
+   that failed, a close 134 frames into DIZZYCRS.MOD, was a lost click,
+   not the quit: the glyph's press came here as a release alone, an
+   AFLOW batch having run between the kernel's main loop taking the press
+   and this reading mouseData; Veranda's V540 gives the handlers the
+   button as it was when taken.) */
 static void m_quit(void)
 {
     menus_off();
+    vr_audio_off();
+    vr_set_irq(0);
     stop();
 #ifdef VMP_T
     LOG("UNDERRUNS", num(und_total, 5));
@@ -709,8 +727,6 @@ static void m_quit(void)
     call4(vmp_meter_log);
 #endif
     LOG("QUIT", 0);
-    vr_audio_off();
-    vr_set_irq(0);
     EnterDeskTop();
 }
 
@@ -795,6 +811,18 @@ static void pressed(void)
 {
     unsigned int x, y;
     unsigned char r, e;
+#ifdef VMP_CLOSE
+    /* (the close run: a release with no press before it, as the close
+       glyph's click came on a kernel before Veranda's V540 when an AFLOW
+       batch ran between the main loop taking the press and this reading
+       mouseData; tools/gate_vmp_close.sh names it) */
+    {
+        static unsigned char was_down;
+        if ((mouseData & 0x80) && !was_down)
+            LOG("RELEASE WITHOUT PRESS", 0);
+        was_down = !(mouseData & 0x80);
+    }
+#endif
     if (mouseData & 0x80)
         return;                         /* a release */
     do {
@@ -839,6 +867,17 @@ static void key(void)
     unsigned char k = keyData;
     if (menuNumber)
         return;                         /* (a menu is open: it would be drawn over) */
+    if ((keyDataMods & (2 | KEYM_ARROW)) == 2) {
+        /* Ctrl + a letter (Veranda's common keys, its DECISIONS V520: its
+           kernel chooses the menus' items by their keys itself; this is
+           for a kernel before it): Open, Quit; no other (Ctrl + Q has
+           Down's code, Ctrl + P Up's) */
+        if (k == 'O' - 64)
+            m_open();
+        else if (k == 'Q' - 64)
+            m_quit();
+        return;
+    }
     if (k == ' ')
         pause_toggle();
     else if (k == KEY_RIGHT)

@@ -31,14 +31,17 @@ DECISIONS V74): chrome 2, select 4, yellow 6, red 7, green 8.
 
     check_vmodplay.py --look <vram2png.py> <dump.bin>
 
-checks Veranda Look 2's look instead (DECISIONS V74, V77, V79): palette
-entries 0-15 Look 2's light ones (no settings file: the theme Veranda);
+checks Veranda's look instead (DECISIONS V74, V77, V79; Look 3 "Sunroom",
+V132, the default theme since: no settings file): palette entries 0-15
+Sunroom's light ones (Look 2's, entry 14 the sage desktop's);
 the kernel's menu bar (card rows 0-1: the mark's two cards cyan, the rest
 chrome; the mark's and the name's ink; its line at y 15); the window's
-chrome (vrwin.h: the title band, card rows 3-4, on the accent, its line at
+chrome (vrwin.h: the title band, card rows 3-4, on Sunroom's mist (entry
+3), its line at
 y 39 and the close glyph at its right; the status bar, rows 57-58, chrome,
 its line at y 456; the frame's sides; the dither shadow right of it); the
-desk's colour round the window; the panels' chrome heads; the meters'
+desk's colour (sage, entry 14) round the window; the panels' chrome
+heads; the meters'
 unlit segments chrome; the body paper.
 
 --update writes the composed picture as the golden one (to be reviewed).
@@ -60,8 +63,8 @@ MASKS = [
 PATTERN_MASK = (16, 72, 327, 327)
 C_OFF, C_GREEN, C_AMBER, C_RED, C_ROW = 2, 8, 6, 7, 4      # (Look 2: chrome, green, yellow, red, select)
 LOOK2 = [0xFFF, 0x223, 0xDDE, 0xEEF, 0x9CF, 0xACE, 0xFD5, 0xF87,
-         0x8D9, 0xB9F, 0xFA5, 0x6CE, 0x36A, 0x8BE, 0x5A7, 0xDAC]
-CHROME, TITLE, CYAN, SKY2 = 2, 5, 11, 13
+         0x8D9, 0xB9F, 0xFA5, 0x6CE, 0x36A, 0x8BE, 0x7A8, 0xDAC]   # (Sunroom: entry 14 sage)
+CHROME, TITLE, CYAN, SAGE = 2, 3, 11, 14   # (Sunroom: the title band on the mist, the desk sage)
 WIN_X, WIN_Y, WIN_W, WIN_H = 1, 3, 78, 56
 BOXES = ('open', 'openroot', 'about', 'menu')
 
@@ -101,7 +104,7 @@ def zone(i):
 
 
 def look(tool, dump):
-    """Veranda Look 2's bar and window (--look)"""
+    """Veranda's bar and window in Look 3 Sunroom's colours (--look)"""
     spec = importlib.util.spec_from_file_location('vram2png', tool)
     vp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(vp)
@@ -145,8 +148,8 @@ def look(tool, dump):
         bad.append('no Veranda mark in the bar')
     if inked(3, 12, 2, 14) < 60:
         bad.append('no program name in the bar')
-    want('the desk (column 0, rows 2-59)', cards(0, 0, 2, 59), {SKY2})
-    want('the desk (column 79, rows 2-59)', cards(79, 79, 2, 59), {SKY2})
+    want('the desk (column 0, rows 2-59)', cards(0, 0, 2, 59), {SAGE})
+    want('the desk (column 79, rows 2-59)', cards(79, 79, 2, 59), {SAGE})
     want('the title band (rows 3-4)', cards(WIN_X, r, WIN_Y, WIN_Y + 1), {TITLE})
     want('the title band\'s line (y 39)', inked(WIN_X, r, 39, 40), 8 * WIN_W)
     want('the status bar (rows 57-58)', cards(WIN_X, r, b - 1, b), {CHROME})
@@ -165,7 +168,7 @@ def look(tool, dump):
         print('FAIL  look: %s' % f)
     if bad:
         return 1
-    print('ok    the look: Look 2\'s palette, the menu bar (mark, name, chrome), the title band, the close glyph, '
+    print('ok    the look: Sunroom\'s palette, the menu bar (mark, name, chrome), the title band, the close glyph, '
           'the status bar, the frame, the shadow, the desk, the panels\' heads')
     return 0
 

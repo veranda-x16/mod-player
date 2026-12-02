@@ -36,8 +36,8 @@ unsigned int barx[4];
 static unsigned int textw(const char *s)
 {
     unsigned int w = 0;
-    while (*s)
-        w += GetCharWidth(*s++);
+    for (; *s; ++s)
+        w += *s == '\t' ? 24 : GetCharWidth(*s);  /* (the kernel's gap before an item's key) */
     return w;
 }
 
@@ -66,7 +66,7 @@ void menu_layout(void)
 {
     static unsigned int *const lefts[4] = { &mgeos.left, &mfile.left, &mplay.left, &mview.left };
     static unsigned int *const rights[4] = { &mgeos.right, &mfile.right, &mplay.right, &mview.right };
-    static const char *const longest[4] = { "About MOD Player", "Open...", "Shuffle: off", "* Pattern view" };
+    static const char *const longest[4] = { "About MOD Player", "Open...\tCtrl O", "Shuffle: off", "* Pattern view" };
     unsigned int e[5], w;
     unsigned char i;
     mgeos.flags = (unsigned char)(VERTICAL | (1 + n_da));
@@ -136,13 +136,13 @@ void dlg_about(void)
 }
 
 /*---------------------------------------------------------------
-  the desk accessories with the applications (/VERANDA/APPS, else
-  /VERANDA, else the root: Veranda's vrpath.h, V71), for the MOD Player menu;
-  back to curDirName
+  the desk accessories in the applications' Office folder
+  (/VERANDA/APPS/Office, else where the applications are: Veranda's
+  vrpath.h, vr_desk, V491), for the MOD Player menu; back to curDirName
  ---------------------------------------------------------------*/
 void da_scan(void)
 {
-    vr_cd(VR_APPS);
+    vr_desk();
     n_da = (unsigned char)(DA_MAX - FindFTypes(da_names, DESK_ACC, DA_MAX, 0));
     if (n_da > DA_MAX)
         n_da = 0;

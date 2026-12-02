@@ -104,6 +104,59 @@ static void shot(const char *name, unsigned int f)
     LOG("SHOT", s);
 }
 
+#ifdef VMP_CLOSE
+/* (the close run, tools/gate_vmp_close.sh) Mods, its module in row
+   VMP_CLOSE_ROW (2: DIZZYCRS.MOD), and VMP_CLOSE frames after its double
+   click the window's close glyph (vrwin: its title band's last three
+   cards, x 608-631, y 24-39) */
+#ifndef VMP_CLOSE_ROW
+#define VMP_CLOSE_ROW 2
+#endif
+/* CLOSE.TST in the folder the player starts in: "<frames> <row>" (else
+   VMP_CLOSE, VMP_CLOSE_ROW) */
+static unsigned int c_wait, c_row;
+static void close_cfg(void)
+{
+    char *t = sb;                       /* (main RAM: the kernel reads the name there) */
+    unsigned char h, n, i = 0;
+    unsigned int *v = &c_wait;
+    c_wait = VMP_CLOSE;
+    c_row = VMP_CLOSE_ROW;
+    strcpy(t, "CLOSE.TST");
+    h = FOpen(t, 'r');
+    if (h < 2)
+        return;
+    n = (unsigned char)FRead(h, t, 15);
+    FClose(h);
+    t[n] = 0;
+    *v = 0;
+    for (i = 0; i < n; ++i) {
+        if (t[i] >= '0' && t[i] <= '9')
+            *v = *v * 10 + (t[i] - '0');
+        else if (v == &c_wait) {
+            v = &c_row;
+            *v = 0;
+        } else
+            break;
+    }
+    LOG("CLOSE AFTER", num(c_wait, 5));
+}
+
+void vmp_test_start(void)
+{
+    unsigned int f = 60;
+    close_cfg();
+    sp_ = script;
+    f = dclick(f, LIST_AT, ROW_AT(0));                   /* Mods */
+    f = dclick(f + 70, LIST_AT, ROW_AT(c_row));          /* the module */
+    f = click(f + c_wait, 620, 31);                      /* the close glyph */
+    at(f + 600, 320, 240, 0);
+    *sp_++ = 0xFFFF;
+    *sp_++ = f + 600;
+    *sp_ = 0;
+    vr_play(script);
+}
+#else
 void vmp_test_start(void)
 {
     unsigned int f = 60;
@@ -148,3 +201,4 @@ void vmp_test_start(void)
     *sp_ = 0;
     vr_play(script);
 }
+#endif
