@@ -407,6 +407,37 @@ void stop(void)
 
 /* load entry e (a module) and start it: MOD_OK, or the error (nothing
    plays then). The engine maps its banks: the caller's is put back. */
+/* (Veranda V698) VERA's PCM attenuator for the module. VERA's output is
+   mixed at twice the PCM's full scale (the developer board's (psg + pcm) * 2,
+   which x16emu models): two loud channels on a side, each up to volume/128
+   of full scale, clipped hard at the old fixed level 15 (a square wave at
+   volume 64 on both left channels went 6 dB over). The two loudest samples'
+   own volumes give the step: the largest whose level (VERA's table, of 64)
+   keeps 2 * (v1 + v2) / 128 * level / 64 at or under full scale, so a module
+   of quiet samples stays at 15 and one of samples at 64 gets 12 (-6.6 dB);
+   a module that raises a channel past its sample's volume (Cxx) may still
+   reach the top. A table step, not a shift: quiet modules lose nothing. */
+static unsigned char pcm_level(void)
+{
+    static const unsigned char lut[16] = { 0, 1, 2, 3, 4, 5, 6, 8, 11, 14, 18, 23, 30, 38, 49, 64 };
+    unsigned char i, v1 = 0, v2 = 0, v;
+    unsigned int lim;
+    for (i = 0; i < MOD_MAX_SAMPLES; ++i) {
+        v = mod.samples[i].length ? mod.samples[i].volume : 0;
+        if (v > v1) {
+            v2 = v1;
+            v1 = v;
+        } else if (v > v2)
+            v2 = v;
+    }
+    if (!(v1 + v2))
+        return 15;
+    lim = 4096u / (v1 + v2);
+    for (i = 15; i > 12 && lut[i] > lim; --i)
+        ;
+    return i;
+}
+
 mod_err_t play_entry(unsigned char e)
 {
     mod_err_t r;
@@ -435,6 +466,7 @@ mod_err_t play_entry(unsigned char e)
     playing_ent = e;
     loaded = 1;
     call2(song_scan);
+    mod_set_master_volume(pcm_level());       /* (Veranda V698) the module's headroom */
     mod_play(&mod, 0);          /* (it maps the patterns' banks) */
     MAPBANK(i);
     last_song_ends = mod_status.song_ends;
