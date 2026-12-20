@@ -333,6 +333,7 @@ void call4(void (*f)(void))
 /* a desk accessory (GetFile): it comes back here with RstrAppl, the audio
    routine's vector cleared and AFLOW off (Veranda V41, V52): both again,
    and the DAC's rate if it was playing */
+static void aside(void);
 unsigned char da_run(const char *name)
 {
     unsigned char r;
@@ -353,10 +354,45 @@ unsigned char da_run(const char *name)
 #endif
     appBank = ui_bank;
     MAPBANK(ui_bank);
+    asideVector = VR_FN(aside);         /* (an accessory's start clears it) */
     vr_audio_on();
     if (loaded && !paused)
         mod_pause(0);
     return r;
+}
+
+/* Alt+Tab (the switcher, Veranda V83, V91, V145). asideVector is called at
+   the main loop's top level just before the player is put aside (or the
+   kernel's box asks whether it may quit it): the audio routine is
+   unhooked here, so nothing of the player's runs in the interrupt from
+   then on, whatever the kernel does next (the player aside in RAM or on
+   the card, its banks lent to the desktop, or ended by the box's answer).
+   The kernel calls nothing when the player comes back (TASK_RESUME: its
+   RAM, vectors and zero page as they were, but AFLOW off, the DAC held
+   and the FIFO emptied by AudioReset, which leaves AUDIO_CTRL at 8-bit
+   mono, volume 0) or goes on (the box's Cancel): vmp_back, from the main
+   loop (appMain), arms it all again, as da_run does after an accessory.
+   Before, the player came back silent with its window frozen: no batch
+   ran, so the module never moved on. (Veranda 1.0.9, V881) */
+extern unsigned char pcm_volume;        /* (src/vera_audio.s: 0-15) */
+static unsigned char was_aside;
+
+static void aside(void)
+{
+    vr_audio_off();
+    was_aside = 1;
+}
+
+void vmp_back(void)
+{
+    if (!was_aside)
+        return;
+    was_aside = 0;
+    mod_set_master_volume(pcm_volume);  /* (stereo, the module's level) */
+    vr_audio_on();                      /* (AFLOW again while armed) */
+    if (loaded && !paused)
+        mod_pause(0);                   /* (the DAC's rate) */
+    LOG("BACK", 0);
 }
 
 /*---------------------------------------------------------------
@@ -530,6 +566,7 @@ int main(void)
     mod_init();
     vr_audio_on();
     vr_set_irq(tick);
+    asideVector = VR_FN(aside);         /* (Alt+Tab: vmp_back) */
     mod_load_tick = load_tick;
     if (curDirName[0])                  /* (started from the top folder, or */
         ChDir((void *)curDirName);      /* from /VERANDA/APPS: Veranda's V71) */

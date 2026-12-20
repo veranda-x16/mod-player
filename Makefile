@@ -349,7 +349,7 @@ VCC      = $(CL65) -t none --cpu 65C02 -O -Iinclude -Iexamples/veranda -I $(VSDK
 VPACK    = python3 -I -B $(abspath $(VSDK))/tools/vpack.py
 VGLUE    = examples/veranda/vr_file.c examples/veranda/vr_audio.s
 
-.PHONY: vsdk veranda veranda-trace veranda-gate veranda-stress veranda-rt veranda-app-gate veranda-mouse-gate
+.PHONY: vsdk veranda veranda-trace veranda-gate veranda-stress veranda-rt veranda-app-gate veranda-mouse-gate veranda-stress-gate
 vsdk:
 	$(VERANDA)/tools/mksdk.sh $(abspath $(VSDK))
 
@@ -420,3 +420,8 @@ veranda-app-gate:
 # card as on an X16: next, previous, a song's end (tools/gate_vmp_mouse.sh)
 veranda-mouse-gate:
 	tools/gate_vmp_mouse.sh
+
+# Open, play and close at random moments, with Alt+Tab, Fast and Roomy
+# switching, 512 KB and 2 MB (tools/gate_vmp_stress.sh; Veranda 1.0.9)
+veranda-stress-gate:
+	tools/gate_vmp_stress.sh

@@ -718,7 +718,8 @@ static void m_playall(void)
 static void m_quit(void)
 {
     menus_off();
-    vr_audio_off();
+    asideVector = 0;            /* (Veranda 1.0.9: no switcher call into a */
+    vr_audio_off();             /* player that is going; V881) */
     vr_set_irq(0);
     stop();
 #ifdef VMP_T
@@ -928,6 +929,7 @@ static void stress(void);
 static unsigned char update_body(void)
 {
     signed char w;
+    vmp_back();                         /* (back from Alt+Tab: the audio again) */
     if ((unsigned int)(frames - last_frame) < 3)
         return 0;
     last_frame = frames;

@@ -135,6 +135,7 @@ void stop(void);
 void call2(void (*f)(void));
 void call4(void (*f)(void));
 unsigned char da_run(const char *name);
+void vmp_back(void);             /* (Alt+Tab: the audio armed again, from appMain) */
 /* the window's chrome (vrwin.h) through main RAM: overlay 2 mapped, the
    caller's bank back after */
 void __fastcall__ win_title(const char *title);
